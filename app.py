@@ -1,4 +1,4 @@
-from flask import Flask, jsonify
+from flask import Flask, render_template
 import requests
 
 app = Flask(__name__)
@@ -12,20 +12,25 @@ locations = {
 }
 
 def get_weather(lat, lon):
+
     url = f"https://api.open-meteo.com/v1/forecast?latitude={lat}&longitude={lon}&current=temperature_2m,wind_speed_10m,precipitation"
+
     r = requests.get(url)
-    data = r.json()["current"]
-    return data
+
+    return r.json()["current"]
+
 
 @app.route("/")
 def home():
-    results = {}
 
-    for city, coords in locations.items():
-        weather = get_weather(coords[0], coords[1])
-        results[city] = weather
+    weather_data = {}
 
-    return jsonify(results)
+    for city,coords in locations.items():
+
+        weather_data[city] = get_weather(coords[0],coords[1])
+
+    return render_template("index.html", data=weather_data)
+
 
 if __name__ == "__main__":
     app.run()
