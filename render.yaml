@@ -1,0 +1,31 @@
+# Render deployment configuration
+# This file tells Render how to build and run WeatherBot
+
+services:
+  - type: web
+    name: weatherbot-global-storm-tracker
+    runtime: python
+    repo: https://github.com/VSTM26/global-weather-bot
+    branch: main
+    buildCommand: pip install -r requirements.txt
+    startCommand: uvicorn main:app --host 0.0.0.0 --port $PORT
+    envVars:
+      - key: PYTHON_VERSION
+        value: "3.11"
+      - key: SCAN_INTERVAL_SECONDS
+        value: "300"
+      - key: STORM_WIND_THRESHOLD
+        value: "50"
+      - key: STORM_PRECIPITATION_THRESHOLD
+        value: "5"
+      - key: STORM_PRESSURE_THRESHOLD
+        value: "1005"
+      - key: STORM_MATCH_DISTANCE_KM
+        value: "250"
+      - key: STORM_HISTORY_LIMIT
+        value: "12"
+      - key: ALERT_RESET_MINUTES
+        value: "240"
+    plan: free
+    healthCheckPath: /api/health
+    autoDeploy: true

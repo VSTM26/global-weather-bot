@@ -1,0 +1,201 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>WeatherBot – Global Storm Tracker</title>
+    <meta name="description" content="Real-time global storm tracking with interactive map, automated alerts, and AI-powered trajectory predictions.">
+
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+
+    <!-- App CSS -->
+    <link rel="stylesheet" href="/static/styles.css">
+</head>
+<body>
+    <!-- ===== LOADING SCREEN ===== -->
+    <div id="loadingScreen" class="loading-screen">
+        <div class="loader-content">
+            <div class="storm-loader">
+                <div class="eye"></div>
+                <div class="spiral s1"></div>
+                <div class="spiral s2"></div>
+                <div class="spiral s3"></div>
+            </div>
+            <h1 class="loader-title">WeatherBot</h1>
+            <p class="loader-sub">Scanning global weather systems...</p>
+            <div class="scan-bar">
+                <div class="scan-fill" id="scanFill"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== HEADER ===== -->
+    <header id="appHeader" class="app-header">
+        <div class="header-left">
+            <div class="logo">
+                <span class="logo-icon">🌀</span>
+                <span class="logo-text">WeatherBot</span>
+                <span class="logo-badge">LIVE</span>
+            </div>
+        </div>
+        <div class="header-center">
+            <div class="stats-bar">
+                <div class="stat" id="stormCountStat">
+                    <span class="stat-value" id="stormCount">--</span>
+                    <span class="stat-label">Active Storms</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-value" id="maxWind">--</span>
+                    <span class="stat-label">Max Wind (km/h)</span>
+                </div>
+                <div class="stat-divider"></div>
+                <div class="stat">
+                    <span class="stat-value" id="lastUpdate">--:--</span>
+                    <span class="stat-label">Last Update</span>
+                </div>
+            </div>
+        </div>
+        <div class="header-right">
+            <button id="btnTTS" class="header-btn" title="Toggle Voice Announcements">
+                <span class="btn-icon">🔊</span>
+            </button>
+            <button id="btnAlerts" class="header-btn" title="Alert Settings">
+                <span class="btn-icon">⚙️</span>
+            </button>
+            <button id="btnFullscreen" class="header-btn" title="Fullscreen">
+                <span class="btn-icon">⛶</span>
+            </button>
+        </div>
+    </header>
+
+    <!-- ===== MAIN CONTENT ===== -->
+    <main class="app-main">
+        <!-- Map -->
+        <div id="map" class="storm-map"></div>
+
+        <!-- Filter Bar -->
+        <div class="filter-bar" id="filterBar">
+            <div class="filter-group">
+                <label>Region</label>
+                <select id="filterRegion">
+                    <option value="global">🌍 Global</option>
+                    <option value="atlantic">🌊 Atlantic</option>
+                    <option value="pacific">🌏 Pacific</option>
+                    <option value="indian">🌊 Indian Ocean</option>
+                    <option value="southern">🌐 Southern</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Min. Category</label>
+                <select id="filterCategory">
+                    <option value="0">All Storms</option>
+                    <option value="1">Cat 1+</option>
+                    <option value="2">Cat 2+</option>
+                    <option value="3">Cat 3+ (Major)</option>
+                    <option value="4">Cat 4+</option>
+                    <option value="5">Cat 5</option>
+                </select>
+            </div>
+            <div class="filter-group">
+                <label>Storm Type</label>
+                <select id="filterType">
+                    <option value="">All Types</option>
+                    <option value="Hurricane">Hurricane</option>
+                    <option value="Typhoon">Typhoon</option>
+                    <option value="Cyclone">Cyclone</option>
+                    <option value="Tropical Storm">Tropical Storm</option>
+                </select>
+            </div>
+            <button id="btnApplyFilter" class="filter-apply">Apply</button>
+        </div>
+
+        <!-- Storm List Sidebar -->
+        <aside class="storm-sidebar" id="stormSidebar">
+            <div class="sidebar-header">
+                <h2>Active Storms</h2>
+                <button id="btnToggleSidebar" class="sidebar-toggle">◀</button>
+            </div>
+            <div class="storm-list" id="stormList">
+                <div class="storm-list-empty">
+                    <span class="empty-icon">🛰️</span>
+                    <p>Scanning for storms...</p>
+                </div>
+            </div>
+        </aside>
+
+        <!-- Storm Detail Panel -->
+        <div class="storm-detail-panel" id="stormDetail" style="display:none;">
+            <button class="detail-close" id="btnCloseDetail">✕</button>
+            <div class="detail-content" id="detailContent"></div>
+        </div>
+
+        <!-- Robot Announcer -->
+        <div class="announcer" id="announcer" style="display:none;">
+            <div class="announcer-avatar">🤖</div>
+            <div class="announcer-text" id="announcerText"></div>
+            <div class="announcer-wave">
+                <span></span><span></span><span></span><span></span><span></span>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===== ALERT CONFIG MODAL ===== -->
+    <div class="modal-overlay" id="alertModal" style="display:none;">
+        <div class="modal">
+            <div class="modal-header">
+                <h2>⚙️ Alert Configuration</h2>
+                <button class="modal-close" id="btnCloseModal">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="config-group">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="cfgTTS" checked>
+                        <span class="toggle-slider"></span>
+                        Voice Announcements (TTS)
+                    </label>
+                </div>
+                <div class="config-group">
+                    <label class="toggle-label">
+                        <input type="checkbox" id="cfgDesktop" checked>
+                        <span class="toggle-slider"></span>
+                        Desktop Notifications
+                    </label>
+                </div>
+                <div class="config-group">
+                    <label>Min. Category for Alerts</label>
+                    <select id="cfgMinCategory">
+                        <option value="0">All detections</option>
+                        <option value="1" selected>Cat 1+</option>
+                        <option value="2">Cat 2+</option>
+                        <option value="3">Cat 3+ (Major)</option>
+                    </select>
+                </div>
+                <div class="config-group">
+                    <label>Discord Webhook URL</label>
+                    <input type="url" id="cfgDiscordUrl" placeholder="https://discord.com/api/webhooks/...">
+                </div>
+                <div class="config-group">
+                    <label>Telegram Bot Token</label>
+                    <input type="text" id="cfgTelegramToken" placeholder="123456:ABC-DEF...">
+                </div>
+                <div class="config-group">
+                    <label>Telegram Chat ID</label>
+                    <input type="text" id="cfgTelegramChat" placeholder="-1001234567890">
+                </div>
+                <button id="btnSaveConfig" class="btn-primary">Save Configuration</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===== SCRIPTS ===== -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="/static/app.js"></script>
+</body>
+</html>
