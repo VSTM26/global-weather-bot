@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>Global Storm Monitor</title>
+
+<style>
+
+body{
+background:#000;
+color:white;
+font-family:Arial;
+text-align:center;
+}
+
+h1{
+color:#00ffcc;
+}
+
+table{
+margin:auto;
+border-collapse:collapse;
+font-size:20px;
+}
+
+td,th{
+padding:12px;
+border:1px solid #444;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>GLOBAL WEATHER MONITOR</h1>
+
+<table>
+
+<tr>
+<th>City</th>
+<th>Temperature</th>
+<th>Wind</th>
+<th>Rain</th>
+</tr>
+
+{% for city,weather in data.items() %}
+
+<tr>
+<td>{{city}}</td>
+<td>{{weather.temperature_2m}} °C</td>
+<td>{{weather.wind_speed_10m}} km/h</td>
+<td>{{weather.precipitation}}</td>
+</tr>
+
+{% endfor %}
+
+</table>
+
+</body>
+</html>
